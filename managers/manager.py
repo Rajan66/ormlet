@@ -12,18 +12,16 @@ class Manager:
     def __init__(self, model) -> None:
         self.model = model
 
-    def get(self, *args, **kwargs):
-        """Build a SELECT * query with WHERE conditions from kwargs.
+    def get(self, **kwargs):
+        """Execute a SELECT * query filtered by keyword conditions.
 
-        Returns the raw query string (not executed results).
+        Returns a single raw row, or None when nothing matches.
         """
-        queryset = QuerySet(self.model).get(args, **kwargs)
+        query, params = QuerySet(self.model).get(**kwargs)
         with ConnectionManager() as connection:
-            res = connection.cursor.execute(
-                sql.SQL(queryset % self.model._tablename)
-            )
+            connection.cursor.execute(query, params)
             logging.info("Results retrieved.")
-        return res.fetchone()
+            return connection.cursor.fetchone()
 
     def all(self):
         """

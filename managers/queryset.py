@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from psycopg import sql
+
 if TYPE_CHECKING:
     from models import Model
 
@@ -11,19 +13,26 @@ class QuerySet:
         self.model = model
 
     def get(self, *_, **kwargs):
-        """Build SELECT * FROM %s with WHERE key=value for each kwarg.
+        """Build SELECT * FROM <table> with WHERE <col> = %s per kwarg.
 
-        Positional args are ignored.
+        Returns a ``(query, params)`` pair. Positional args are ignored.
         """
-        query = "SELECT * FROM %s"
+        query = sql.SQL("SELECT * FROM {}").format(
+            sql.Identifier(self.model._tablename)
+        )
+        params: list[object] = []
+
         if kwargs:
-            query += " WHERE "
-            for index, (key, value) in enumerate(kwargs.items()):
-                if index >= 1:
-                    query += "AND "
-                query += f"{key}='{value}'"
-        query += ";"
-        return query
+            conditions = [
+                sql.SQL("{} = %s").format(sql.Identifier(key))
+                for key in kwargs
+            ]
+            query = (
+                query + sql.SQL(" WHERE ") + sql.SQL(" AND ").join(conditions)
+            )
+            params = list(kwargs.values())
+
+        return query, tuple(params)
 
     def all(self):
         """
