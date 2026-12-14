@@ -1,7 +1,5 @@
 import logging
 
-from psycopg import sql
-
 from base.connection import ConnectionManager
 from managers.queryset import QuerySet
 
@@ -24,12 +22,10 @@ class Manager:
             return connection.cursor.fetchone()
 
     def all(self):
-        """Build a SELECT query via QuerySet.all(), execute it, return rows."""
-        queryset = QuerySet(self.model).all()
+        """Execute a SELECT via QuerySet.all() and return all raw rows."""
+        query, params = QuerySet(self.model).all()
         with ConnectionManager() as connection:
-            res = connection.cursor.execute(
-                sql.SQL(queryset % self.model._tablename)
-            )
+            connection.cursor.execute(query, params)
             logging.info("Results retrieved.")
             # TODO: should return queryset obj instead of result
-            return res.fetchall()
+            return connection.cursor.fetchall()

@@ -35,15 +35,19 @@ class QuerySet:
         return query, tuple(params)
 
     def all(self):
-        """
-        Build SELECT <comma-separated fields> FROM %s using model._fields.
-        """
-        fields = ""
-        for index, field in enumerate(self.model._fields.keys()):
-            if index == self.model._fields.__len__() - 1:
-                fields += field
-            else:
-                fields += field + ", "
+        """Build SELECT <fields> FROM <table> with quoted identifiers.
 
-        query = f"SELECT {fields} FROM %s;"
-        return query
+        Returns a ``(query, params)`` pair; params is always empty here.
+        """
+        if self.model._fields:
+            selected = sql.SQL(", ").join(
+                sql.Identifier(field) for field in self.model._fields
+            )
+        else:
+            selected = sql.SQL("*")
+
+        query = sql.SQL("SELECT {} FROM {}").format(
+            selected,
+            sql.Identifier(self.model._tablename),
+        )
+        return query, ()
