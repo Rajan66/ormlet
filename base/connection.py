@@ -27,6 +27,14 @@ class ConnectionManager:
         self.cursor = self.conn.cursor()
         return self
 
-    def __exit__(self, type, value, traceback):
-        logging.info("Closing the database connection....")
-        self.conn.close()
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            if exc_type is None:
+                self.conn.commit()
+            else:
+                self.conn.rollback()
+        finally:
+            self.cursor.close()
+            self.conn.close()
+            logging.info("Closing the database connection....")
+        return False

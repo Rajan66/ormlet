@@ -24,15 +24,12 @@ class Manager:
             return connection.cursor.fetchone()
 
     def all(self):
-        """
-        Build a SELECT query via QuerySet.all(), execute it, and return rows.
-        """
+        """Build a SELECT query via QuerySet.all(), execute it, return rows."""
         queryset = QuerySet(self.model).all()
         with ConnectionManager() as connection:
             res = connection.cursor.execute(
                 sql.SQL(queryset % self.model._tablename)
             )
             logging.info("Results retrieved.")
-
-        # TODO: should return queryset obj instead of result
-        return res.fetchall()
+            # TODO: should return queryset obj instead of result
+            return res.fetchall()
